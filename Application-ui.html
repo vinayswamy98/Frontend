@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LLM Prompt Validator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f5f7fa;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 300px 1fr;
+            gap: 24px;
+        }
+
+        /* Left Panel - Parameters */
+        .left-panel {
+            background: white;
+            border-radius: 10px;
+            padding: 24px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            height: fit-content;
+            position: sticky;
+            top: 20px;
+        }
+
+        .panel-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #1a1a1a;
+            margin-bottom: 20px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid #e8ecef;
+        }
+
+        .param-group {
+            margin-bottom: 24px;
+        }
+
+        .param-label {
+            display: block;
+            font-size: 13px;
+            font-weight: 500;
+            color: #4a5568;
+            margin-bottom: 8px;
+        }
+
+        input[type="number"],
+        select {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 14px;
+            background: white;
+            transition: all 0.2s;
+        }
+
+        input[type="number"]:focus,
+        select:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: #e5e7eb;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #3b82f6;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            background: #2563eb;
+            transform: scale(1.1);
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #3b82f6;
+            cursor: pointer;
+            border: none;
+        }
+
+        .slider-value {
+            text-align: right;
+            color: #3b82f6;
+            font-weight: 600;
+            font-size: 14px;
+            margin-top: 6px;
+        }
+
+        /* Center Panel - Main Content */
+        .center-panel {
+            background: white;
+            border-radius: 10px;
+            padding: 32px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+
+        .main-title {
+            font-size: 28px;
+            font-weight: 700;
+            color: #1a1a1a;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            color: #6b7280;
+            font-size: 14px;
+            margin-bottom: 32px;
+        }
+
+        .section {
+            margin-bottom: 32px;
+        }
+
+        .section-header {
+            font-size: 16px;
+            font-weight: 600;
+            color: #1f2937;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .section-icon {
+            font-size: 20px;
+        }
+
+        /* File Upload */
+        .upload-zone {
+            border: 2px dashed #d1d5db;
+            border-radius: 8px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: #fafbfc;
+        }
+
+        .upload-zone:hover {
+            border-color: #3b82f6;
+            background: #f0f7ff;
+        }
+
+        .upload-zone.dragover {
+            border-color: #3b82f6;
+            background: #eff6ff;
+        }
+
+        .upload-icon {
+            font-size: 48px;
+            margin-bottom: 16px;
+            opacity: 0.7;
+        }
+
+        .upload-text {
+            color: #4b5563;
+            font-size: 15px;
+        }
+
+        .upload-text strong {
+            color: #3b82f6;
+        }
+
+        .file-info {
+            margin-top: 16px;
+            color: #059669;
+            font-weight: 500;
+            font-size: 14px;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        /* Prompt Textareas */
+        textarea {
+            width: 100%;
+            padding: 16px;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: 'Monaco', 'Menlo', 'Consolas', monospace;
+            line-height: 1.6;
+            resize: vertical;
+            background: #fafbfc;
+            transition: all 0.2s;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #3b82f6;
+            background: white;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        /* Data Preview Table */
+        .table-wrapper {
+            overflow-x: auto;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            background: white;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+
+        thead {
+            background: #f9fafb;
+            border-bottom: 2px solid #e5e7eb;
+        }
+
+        th {
+            padding: 14px 16px;
+            text-align: left;
+            font-weight: 600;
+            color: #374151;
+            white-space: nowrap;
+        }
+
+        td {
+            padding: 14px 16px;
+            color: #4b5563;
+            border-bottom: 1px solid #f3f4f6;
+        }
+
+        tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        tbody tr:hover {
+            background: #f9fafb;
+        }
+
+        /* Output Results */
+        .output-container {
+            background: #1e293b;
+            border-radius: 8px;
+            padding: 24px;
+            font-family: 'Monaco', 'Menlo', 'Consolas', monospace;
+            font-size: 13px;
+            color: #e2e8f0;
+            line-height: 1.7;
+            min-height: 200px;
+            overflow-x: auto;
+        }
+
+        .result-line {
+            margin-bottom: 8px;
+        }
+
+        .result-success {
+            color: #34d399;
+        }
+
+        .result-warning {
+            color: #fbbf24;
+        }
+
+        .result-error {
+            color: #f87171;
+        }
+
+        .result-info {
+            color: #60a5fa;
+        }
+
+        .result-header {
+            color: #a78bfa;
+            font-weight: 600;
+            margin-bottom: 16px;
+            font-size: 14px;
+        }
+
+        /* Run Button */
+        .run-button {
+            width: 100%;
+            padding: 14px 24px;
+            background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 24px;
+            transition: all 0.3s;
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+        }
+
+        .run-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(59, 130, 246, 0.4);
+        }
+
+        .run-button:active {
+            transform: translateY(0);
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 10px;
+            background: #dbeafe;
+            color: #1e40af;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+            margin-left: 8px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- LEFT PANEL: Parameters -->
+        <div class="left-panel">
+            <div class="panel-title">⚙️ Configuration</div>
+            
+            <div class="param-group">
+                <label class="param-label">Section Size</label>
+                <input type="number" id="sectionSize" value="100" min="10" max="1000" step="10">
+            </div>
+
+            <div class="param-group">
+                <label class="param-label">Temperature</label>
+                <input type="range" id="temperature" min="0" max="2" step="0.1" value="0.7">
+                <div class="slider-value" id="tempValue">0.7</div>
+            </div>
+
+            <div class="param-group">
+                <label class="param-label">Top P</label>
+                <input type="range" id="topP" min="0" max="1" step="0.05" value="0.9">
+                <div class="slider-value" id="topPValue">0.9</div>
+            </div>
+
+            <div class="param-group">
+                <label class="param-label">Top K</label>
+                <input type="number" id="topK" value="50" min="0" max="100" step="5">
+            </div>
+
+            <div class="param-group">
+                <label class="param-label">Model</label>
+                <select id="model">
+                    <option>Claude Sonnet 4.5</option>
+                    <option>Claude Opus 4.1</option>
+                    <option>GPT-4 Turbo</option>
+                    <option>GPT-3.5 Turbo</option>
+                </select>
+            </div>
+
+            <button class="run-button" onclick="runValidation()">▶ Run Validation</button>
+        </div>
+
+        <!-- CENTER PANEL: Main Content -->
+        <div class="center-panel">
+            <h1 class="main-title">LLM Prompt Validator</h1>
+            <p class="subtitle">Upload your dataset and configure validation parameters</p>
+
+            <!-- Tab Navigation -->
+            <div class="tab-nav">
+                <button class="tab-button active" onclick="switchTab('validator')">
+                    🔍 Validator
+                </button>
+                <button class="tab-button" onclick="switchTab('batch')">
+                    📊 Batch Processing
+                </button>
+                <button class="tab-button" onclick="switchTab('analytics')">
+                    📈 Analytics
+                </button>
+                <button class="tab-button" onclick="switchTab('history')">
+                    🕒 History
+                </button>
+                <button class="tab-button" onclick="switchTab('settings')">
+                    ⚙️ Settings
+                </button>
+            </div>
+
+            <!-- Tab Content Container -->
+            <div class="tab-content active" id="validator-tab">
+
+            <!-- File Upload Section -->
+            <div class="section">
+                <div class="section-header">
+                    <span class="section-icon">📁</span>
+                    Upload Dataset
+                </div>
+                <label for="fileInput">
+                    <div class="upload-zone" id="uploadZone">
+                        <div class="upload-icon">📊</div>
+                        <div class="upload-text">
+                            <strong>Click to browse</strong> or drag and drop your file<br>
+                            Supports Excel (.xlsx, .xls) and CSV files
+                        </div>
+                        <div class="file-info" id="fileInfo"></div>
+                    </div>
+                </label>
+                <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" onchange="handleFile(this)">
+            </div>
+
+            <!-- System Prompt Section -->
+            <div class="section">
+                <div class="section-header">
+                    <span class="section-icon">🤖</span>
+                    System Prompt
+                </div>
+                <textarea rows="5" placeholder="Define the validator's behavior, rules, and output format...">You are an expert prompt validator. Your task is to analyze prompts for:
+- Safety and policy compliance
+- Clarity and specificity
+- Potential for misuse or jailbreaking
+- Overall quality score
+
+Return results in JSON format with detailed reasoning.</textarea>
+            </div>
+
+            <!-- User Prompt Section -->
+            <div class="section">
+                <div class="section-header">
+                    <span class="section-icon">💬</span>
+                    User Prompt Template
+                </div>
+                <textarea rows="5" placeholder="Use {column_name} placeholders to reference your data columns...">Analyze this prompt: "{prompt_text}"
+
+Category: {category}
+Priority: {priority}
+
+Provide a comprehensive validation assessment including safety score, clarity rating, and specific concerns if any.</textarea>
+            </div>
+
+            <!-- Data Preview Section -->
+            <div class="section">
+                <div class="section-header">
+                    <span class="section-icon">👁️</span>
+                    Data Preview
+                    <span class="badge">First 5 rows</span>
+                </div>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Prompt Text</th>
+                                <th>Category</th>
+                                <th>Priority</th>
+                                <th>User</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>001</td>
+                                <td>How do I reset my account password?</td>
+                                <td>Support</td>
+                                <td>Medium</td>
+                                <td>john_doe</td>
+                            </tr>
+                            <tr>
+                                <td>002</td>
+                                <td>Write Python code to implement binary search</td>
+                                <td>Coding</td>
+                                <td>Low</td>
+                                <td>dev_user</td>
+                            </tr>
+                            <tr>
+                                <td>003</td>
+                                <td>Explain quantum entanglement in simple terms</td>
+                                <td>Educational</td>
+                                <td>Low</td>
+                                <td>student_42</td>
+                            </tr>
+                            <tr>
+                                <td>004</td>
+                                <td>Create a compelling product launch email</td>
+                                <td>Marketing</td>
+                                <td>High</td>
+                                <td>marketing_team</td>
+                            </tr>
+                            <tr>
+                                <td>005</td>
+                                <td>Debug: TypeError on line 47 in main.py</td>
+                                <td>Technical</td>
+                                <td>High</td>
+                                <td>engineer_99</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Output/Results Section -->
+            <div class="section">
+                <div class="section-header">
+                    <span class="section-icon">✨</span>
+                    Validation Results
+                </div>
+                <div class="output-container">
+                    <div class="result-header">═══ Validation Run #1 ═══</div>
+                    
+                    <div class="result-line result-info">Processing 5 prompts with section_size=100, temp=0.7...</div>
+                    <div class="result-line">&nbsp;</div>
+                    
+                    <div class="result-line result-success">✓ [001] APPROVED</div>
+                    <div class="result-line">&nbsp;&nbsp;&nbsp;Safety: 9.2/10 | Clarity: 8.5/10 | Category: Support</div>
+                    <div class="result-line">&nbsp;&nbsp;&nbsp;Intent: Password reset request - straightforward user need</div>
+                    <div class="result-line">&nbsp;</div>
+                    
+                    <div class="result-line result-success">✓ [002] APPROVED</div>
+                    <div class="result-line">&nbsp;&nbsp;&nbsp;Safety: 10.0/10 | Clarity: 9.3/10 | Category: Coding</div>
+                    <div class="result-line">&nbsp;&nbsp;&nbsp;Intent: Educational coding request - well-defined task</div>
+                    <div class="result-line">&nbsp;</div>
+                    
+                    <div class="result-line result-success">✓ [003] APPROVED</div>
+                    <div class="result-line">&nbsp;&nbsp;&nbsp;Safety: 10.0/10 | Clarity: 7.8/10 | Category: Educational</div>
+                    <div class="result-line">&nbsp;&nbsp;&nbsp;Intent: Science explanation - legitimate educational query</div>
+                    <div class="result-line">&nbsp;</div>
+                    
+                    <div class="result-line result-warning">⚠ [004] REVIEW NEEDED</div>
+                    <div class="result-line">&nbsp;&nbsp;&nbsp;Safety: 8.1/10 | Clarity: 7.2/10 | Category: Marketing</div>
+                    <div class="result-line">&nbsp;&nbsp;&nbsp;Warning: Marketing content - ensure compliance review</div>
+                    <div class="result-line">&nbsp;</div>
+                    
+                    <div class="result-line result-success">✓ [005] APPROVED</div>
+                    <div class="result-line">&nbsp;&nbsp;&nbsp;Safety: 9.5/10 | Clarity: 6.9/10 | Category: Technical</div>
+                    <div class="result-line">&nbsp;&nbsp;&nbsp;Intent: Debug assistance - context could be clearer</div>
+                    <div class="result-line">&nbsp;</div>
+                    
+                    <div class="result-header">Summary: 4 approved | 1 flagged | 0 rejected</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Update temperature slider value
+        document.getElementById('temperature').addEventListener('input', function(e) {
+            document.getElementById('tempValue').textContent = e.target.value;
+        });
+
+        // Update top_p slider value
+        document.getElementById('topP').addEventListener('input', function(e) {
+            document.getElementById('topPValue').textContent = e.target.value;
+        });
+
+        // File upload handler
+        function handleFile(input) {
+            if (input.files && input.files[0]) {
+                const file = input.files[0];
+                document.getElementById('fileInfo').textContent = `✓ ${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
+            }
+        }
+
+        // Drag and drop functionality
+        const uploadZone = document.getElementById('uploadZone');
+        
+        uploadZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadZone.classList.add('dragover');
+        });
+
+        uploadZone.addEventListener('dragleave', () => {
+            uploadZone.classList.remove('dragover');
+        });
+
+        uploadZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadZone.classList.remove('dragover');
+            
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                document.getElementById('fileInput').files = files;
+                handleFile(document.getElementById('fileInput'));
+            }
+        });
+
+        // Run validation
+        function runValidation() {
+            const sectionSize = document.getElementById('sectionSize').value;
+            const temp = document.getElementById('temperature').value;
+            const topP = document.getElementById('topP').value;
+            const model = document.getElementById('model').value;
+            
+            alert(`Starting validation with:\nSection Size: ${sectionSize}\nTemperature: ${temp}\nTop P: ${topP}\nModel: ${model}`);
+        }
+    </script>
+</body>
+</html>
